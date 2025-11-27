@@ -1,0 +1,151 @@
+#pragma kernel CSMain
+
+struct InstanceData
+{
+    float3 vertexPosition;
+    float3 randomOffset;
+    float scaleFactor;
+};
+
+StructuredBuffer<InstanceData> instanceDataBuffer;
+RWStructuredBuffer<float4x4> instanceMatricesBuffer;
+
+float3 _ReferencePosition;
+float3 _ObjectPosition;
+float4x4 _ObjectToWorld;
+float4x4 _WorldToObject;
+float _MapRangeMin;
+float _MapRangeMax;
+float _BaseOffset;
+uint _InstanceCount;
+
+float MapRange(float value, float inMin, float inMax, float outMin, float outMax, bool clampValue)
+{
+    if (clampValue)
+    {
+        value = clamp(value, inMin, inMax);
+    }
+    return (value - inMin) / max((inMax - inMin), 0.0001f) * (outMax - outMin) + outMin;
+}
+
+float3 Project(float3 vec, float3 normal)
+{
+    return vec - dot(vec, normal) / dot(normal, normal) * normal;
+}
+
+float4x4 TRS(float3 translation, float4 rotation, float3 scale)
+{
+    float3x3 rotMatrix = float3x3(
+        1 - 2 * (rotation.y * rotation.y + rotation.z * rotation.z), 2 * (rotation.x * rotation.y - rotation.w * rotation.z), 2 * (rotation.x * rotation.z + rotation.w * rotation.y),
+        2 * (rotation.x * rotation.y + rotation.w * rotation.z), 1 - 2 * (rotation.x * rotation.x + rotation.z * rotation.z), 2 * (rotation.y * rotation.z - rotation.w * rotation.x),
+        2 * (rotation.x * rotation.z - rotation.w * rotation.y), 2 * (rotation.y * rotation.z + rotation.w * rotation.x), 1 - 2 * (rotation.x * rotation.x + rotation.y * rotation.y)
+    );
+
+    return float4x4(
+        rotMatrix[0][0] * scale.x, rotMatrix[0][1] * scale.y, rotMatrix[0][2] * scale.z, translation.x,
+        rotMatrix[1][0] * scale.x, rotMatrix[1][1] * scale.y, rotMatrix[1][2] * scale.z, translation.y,
+        rotMatrix[2][0] * scale.x, rotMatrix[2][1] * scale.y, rotMatrix[2][2] * scale.z, translation.z,
+        0, 0, 0, 1
+    );
+}
+
+float4 LookRotation(float3 forward, float3 up)
+{
+    forward = normalize(forward);
+    float3 right = normalize(cross(up, forward));
+    up = cross(forward, right);
+    float m00 = right.x;
+    float m01 = right.y;
+    float m02 = right.z;
+    float m10 = up.x;
+    float m11 = up.y;
+    float m12 = up.z;
+    float m20 = forward.x;
+    float m21 = forward.y;
+    float m22 = forward.z;
+
+    float num8 = (m00 + m11) + m22;
+    float4 q = float4(0,0,0,0);
+    if (num8 > 0.0f)
+    {
+        float num = sqrt(num8 + 1.0f);
+        q.w = num * 0.5f;
+        num = 0.5f / num;
+        q.x = (m12 - m21) * num;
+        q.y = (m20 - m02) * num;
+        q.z = (m01 - m10) * num;
+        return q;
+    }
+    if ((m00 >= m11) && (m00 >= m22))
+    {
+        float num7 = sqrt(((1.0f + m00) - m11) - m22);
+        float num4 = 0.5f / num7;
+        q.x = 0.5f * num7;
+        q.y = (m01 + m10) * num4;
+        q.z = (m02 + m20) * num4;
+        q.w = (m12 - m21) * num4;
+        return q;
+    }
+    if (m11 > m22)
+    {
+        float num6 = sqrt(((1.0f + m11) - m00) - m22);
+        float num3 = 0.5f / num6;
+        q.x = (m10 + m01) * num3;
+        q.y = 0.5f * num6;
+        q.z = (m21 + m12) * num3;
+        q.w = (m20 - m02) * num3;
+        return q;
+    }
+    float num5 = sqrt(((1.0f + m22) - m00) - m11);
+    float num2 = 0.5f / num5;
+    q.x = (m20 + m02) * num2;
+    q.y = (m21 + m12) * num2;
+    q.z = 0.5f * num5;
+    q.w = (m01 - m10) * num2;
+    return q;
+}
+
+
+[numthreads(64,1,1)]
+void CSMain (uint3 id : SV_DispatchThreadID)
+{
+    if (id.x >= _InstanceCount) return;
+    InstanceData data = instanceDataBuffer[id.x];
+
+    // instanceMatricesBuffer[id.x] = float4x4(
+    //     1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1
+    // ); // test: identity
+    // return;
+    
+    float3 refRelativePos = mul(_WorldToObject, float4(_ReferencePosition, 1.0)).xyz;
+
+    float distanceToRef = distance(data.vertexPosition.xz, refRelativePos.xz);
+    float dynamicCoeff = MapRange(distanceToRef, _MapRangeMin, _MapRangeMax, 0.0, 1.0, true);
+
+    if (dynamicCoeff >= 0.999f)
+    {
+        instanceMatricesBuffer[id.x] = float4x4(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1); // Cull instance
+        return;
+    }
+
+    float3 finalScale = data.scaleFactor * (1 - dynamicCoeff) * float3(1.0, 1.0, 0.1);
+    float3 alignVector = _ReferencePosition - mul(_ObjectToWorld, float4(data.vertexPosition, 1.0)).xyz;
+    alignVector = Project(alignVector, float3(1.0, 0.0, 1.0));
+    
+    float4 rotation = LookRotation(normalize(alignVector), normalize(float3(1.0, 0.0, 1.0)));
+
+    float3 deltaPos = data.randomOffset + float3(-1,0,0) * (_BaseOffset * dynamicCoeff);
+    
+    float3x3 rotMatrix = float3x3(
+        1 - 2 * (rotation.y * rotation.y + rotation.z * rotation.z), 2 * (rotation.x * rotation.y - rotation.w * rotation.z), 2 * (rotation.x * rotation.z + rotation.w * rotation.y),
+        2 * (rotation.x * rotation.y + rotation.w * rotation.z), 1 - 2 * (rotation.x * rotation.x + rotation.z * rotation.z), 2 * (rotation.y * rotation.z - rotation.w * rotation.x),
+        2 * (rotation.x * rotation.z - rotation.w * rotation.y), 2 * (rotation.y * rotation.z + rotation.w * rotation.x), 1 - 2 * (rotation.x * rotation.x + rotation.y * rotation.y)
+    );
+
+    float3 rotatedDeltaPos = mul(rotMatrix, deltaPos);
+    float3 finalPosition = data.vertexPosition + rotatedDeltaPos;
+    float3 finalWorldPos = mul(_ObjectToWorld, float4(finalPosition, 1.0)).xyz;
+
+    
+    instanceMatricesBuffer[id.x] = TRS(finalWorldPos, rotation, finalScale);
+}

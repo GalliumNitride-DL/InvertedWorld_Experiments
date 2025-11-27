@@ -1,0 +1,111 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: LPWaterHighQualityDemo
+  m_Shader: {fileID: 4800000, guid: 8165be4dd0b12774d80426d906df9c38, type: 3}
+  m_ValidKeywords:
+  - LPW_FOAM
+  - WATER_REFLECTIVE
+  - _DISTORT_ON
+  - _SHADING_VERTEXLIT
+  - _WAVES_HIGHQUALITY
+  m_InvalidKeywords:
+  - _EDGEBLEND_ON
+  - _EMISSION
+  - _ZWRITE_ON
+  m_LightmapFlags: 1
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: 2501
+  stringTagMap:
+    QUEUE: AlphaTest+50
+  disabledShaderPasses: []
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BumpTex:
+        m_Texture: {fileID: 2800000, guid: 5172883f19560c34db24c164f824d406, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _FresnelTex:
+        m_Texture: {fileID: 2800000, guid: bbe71c065be7eca47b24d1e03bf041b3, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NoiseTex:
+        m_Texture: {fileID: 2800000, guid: 6a1c221a7d11eaa4e875ae74a888d906, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReflectionTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RefractionTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Absorption: 7
+    - _BumpScale: 100
+    - _BumpScale_: 100
+    - _BumpSpeed: 0.1
+    - _Cull: 0
+    - _Cull_: 2
+    - _Diffuse: 0
+    - _Direction: 0
+    - _Distort: 1
+    - _Distortion: 0.3
+    - _EdgeBlend: 1
+    - _EnableShadows: 0
+    - _FoamScale: 20
+    - _FoamSpeed: 0.3
+    - _FoamSpread: 1
+    - _FresPower: 2
+    - _Gloss: 0.6
+    - _HQFoam: 0
+    - _Height: 0
+    - _Height_: 0
+    - _Length: 3
+    - _LightAbs: 0
+    - _NormalOffset: 0
+    - _Opacity: 1
+    - _PointLights: 0
+    - _RHeight: 0.1
+    - _RHeight_: 0.1
+    - _RSpeed: 1
+    - _RSpeed_: 1
+    - _Reflection: 2
+    - _Refraction: 2
+    - _Scale: 1
+    - _Scale_: 1
+    - _Shading: 1
+    - _Shadow: 0
+    - _ShoreDistance: 0.5
+    - _ShoreIntensity: 0.11
+    - _Smoothness: 1
+    - _Specular: 1
+    - _Speed: 0.5
+    - _Speed_: 0.5
+    - _Steepness: 0
+    - _Stretch: 10
+    - _TexSize_: 64
+    - _Time_: 323.62787
+    - _TransformScale_: 1
+    - _Waves: 2
+    - _ZWrite: 1
+    m_Colors:
+    - _Color: {r: 0, g: 0.07214912, b: 0.24528295, a: 1}
+    - _DeepColor: {r: 0.42162094, g: 0.5254902, b: 0.6415094, a: 1}
+    - _Direction_: {r: 1, g: 0, b: 0, a: 0}
+    - _FresColor: {r: 0, g: 0, b: 0, a: 1}
+    - _ShoreColor: {r: 0.8301887, g: 0.8301887, b: 0.8301887, a: 1}
+    - _SpecColor: {r: 0, g: 0, b: 0, a: 0}
+    - _Sun: {r: -0.45451948, g: 0.7660444, b: 0.45451942, a: 0}
+    - _SunColor: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
